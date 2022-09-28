@@ -50,7 +50,7 @@ read_tsv("iris.tsv",
 
 Use `tidyr::pivot_longer()` and `tidyr::pivot_wider()` to reorganize the value.
 
-```
+```r
 treatment.3 <- treatments %>% tibble::rownames_to_column("person") %>%
     tidyr::gather(key="treatment",value = "result",-person)
 ```
