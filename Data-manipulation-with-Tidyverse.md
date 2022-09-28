@@ -306,7 +306,7 @@ iris.meta <- tibble(
 
 __Inner join:__ return all rows from `x` where there are matching values in `y`, and all columns from `x` and `y`. If there are multiple matches between `x` and `y`, all combination of the matches are returned.
 
-[](https://github.com/rochevin/formation_ggplot2/imgs/join-inner.png)
+![](https://github.com/rochevin/formation_ggplot2/imgs/join-inner.png)
 
 
 ```r
