@@ -223,10 +223,15 @@ other functions:
 iris %>% arrange(Petal.Length) %>% slice(1:5)
 ```
 
-```r
-iris %>% filter(min_rank(Petal.Length) <= 5)
-iris %>% top_n(-5,Petal.Length) 
 ```
+  Sepal.Length Sepal.Width Petal.Length Petal.Width Species
+1          4.6         3.6          1.0         0.2  setosa
+2          4.3         3.0          1.1         0.1  setosa
+3          5.8         4.0          1.2         0.2  setosa
+4          5.0         3.2          1.2         0.2  setosa
+5          4.7         3.2          1.3         0.2  setosa
+```
+
 
 Use `desc()` to order by high to low.
 
@@ -234,9 +239,29 @@ Use `desc()` to order by high to low.
 
 ```r
 iris %>% filter(Sepal.Length < 7) %>% slice(1:5)
-
-iris %>% filter(Species ==  "setosa") %>% slice(1:5)
 ```
+```
+  Sepal.Length Sepal.Width Petal.Length Petal.Width Species
+1          5.1         3.5          1.4         0.2  setosa
+2          4.9         3.0          1.4         0.2  setosa
+3          4.7         3.2          1.3         0.2  setosa
+4          4.6         3.1          1.5         0.2  setosa
+5          5.0         3.6          1.4         0.2  setosa
+```
+
+```r
+iris %>% filter(Species ==  "versicolor") %>% slice(1:5)
+```
+
+```
+  Sepal.Length Sepal.Width Petal.Length Petal.Width    Species
+1          7.0         3.2          4.7         1.4 versicolor
+2          6.4         3.2          4.5         1.5 versicolor
+3          6.9         3.1          4.9         1.5 versicolor
+4          5.5         2.3          4.0         1.3 versicolor
+5          6.5         2.8          4.6         1.5 versicolor
+```
+
 
 ### Manipulate __observations__ using `dplyr::filter()`
 
@@ -244,24 +269,46 @@ iris %>% filter(Species ==  "setosa") %>% slice(1:5)
 iris %>%
     filter(Sepal.Length < 7) %>%
     filter(Species ==  "setosa") %>% slice(1:5)
-
-
 ```
 
-```r
-iris %>%
-    filter(Sepal.Length < 7 & Species ==  "setosa") %>% slice(1:5)
-
-iris %>%
-    filter(Sepal.Length < 7,Species ==  "setosa") %>% slice(1:5)
 ```
+  Sepal.Length Sepal.Width Petal.Length Petal.Width Species
+1          5.1         3.5          1.4         0.2  setosa
+2          4.9         3.0          1.4         0.2  setosa
+3          4.7         3.2          1.3         0.2  setosa
+4          4.6         3.1          1.5         0.2  setosa
+5          5.0         3.6          1.4         0.2  setosa
+```
+
 
 ###  __Summarise__ observations using `dplyr::summarise()`
 
 ```r
 iris %>% summarise(mean = mean(Petal.Length), sd = sd(Petal.Length))
+```
+
+```
+   mean       sd
+1 3.758 1.765298
+```
+
+```r
 iris %>% select(-Species) %>%summarise_all(mean)
+```
+
+```
+  Sepal.Length Sepal.Width Petal.Length Petal.Width
+1     5.843333    3.057333        3.758    1.199333
+```
+
+
+```r
 iris %>% summarise(n = n())
+```
+
+```
+    n
+1 150
 ```
 
 ###  __Summarise__ observations using `dplyr::group_by()`
@@ -270,9 +317,26 @@ iris %>% summarise(n = n())
 iris %>% group_by(Species) %>% summarise(mean = mean(Petal.Length), sd = sd(Petal.Length))
 ```
 
+```
+# A tibble: 3 × 3
+  Species     mean    sd
+  <fct>      <dbl> <dbl>
+1 setosa      1.46 0.174
+2 versicolor  4.26 0.470
+3 virginica   5.55 0.552
+```
 
 ```r
 iris %>% group_by(Species) %>% summarise(n = n())
+```
+
+```
+# A tibble: 3 × 2
+  Species        n
+  <fct>      <int>
+1 setosa        50
+2 versicolor    50
+3 virginica     50
 ```
 
 ```r
@@ -280,14 +344,46 @@ iris %>% group_by(Species) %>% tally()
 iris %>% count(Species)
 ```
 
+```
+# A tibble: 3 × 2
+  Species        n
+  <fct>      <int>
+1 setosa        50
+2 versicolor    50
+3 virginica     50
+```
+
+
 ###  __Summarise__ observations using `dplyr::group_by()`
 
 ```r
 iris %>% group_by(Species) %>% filter(Petal.Length >= max(Petal.Length))
 ```
 
+```
+# A tibble: 4 × 5
+# Groups:   Species [3]
+  Sepal.Length Sepal.Width Petal.Length Petal.Width Species   
+         <dbl>       <dbl>        <dbl>       <dbl> <fct>     
+1          4.8         3.4          1.9         0.2 setosa    
+2          5.1         3.8          1.9         0.4 setosa    
+3          6           2.7          5.1         1.6 versicolor
+4          7.7         2.6          6.9         2.3 virginica 
+```
+
 ```r
 iris %>% group_by(Species) %>% top_n(1,Petal.Length)
+```
+
+```
+# A tibble: 4 × 5
+# Groups:   Species [3]
+  Sepal.Length Sepal.Width Petal.Length Petal.Width Species   
+         <dbl>       <dbl>        <dbl>       <dbl> <fct>     
+1          4.8         3.4          1.9         0.2 setosa    
+2          5.1         3.8          1.9         0.4 setosa    
+3          6           2.7          5.1         1.6 versicolor
+4          7.7         2.6          6.9         2.3 virginica 
 ```
 
 ### Mutating joins using `dplyr::*_join()`
@@ -311,9 +407,107 @@ __Inner join:__ return all rows from `x` where there are matching values in `y`,
 
 ```r
 iris.meta.nosetosa <- iris.meta %>% filter(Species !="setosa")
-iris %>% inner_join(iris.meta.nosetosa,by = "Species") %>% print(n=5)
+iris %>% inner_join(iris.meta.nosetosa,by = "Species")
+```
+
+```
+# A tibble: 100 × 8
+   Sepal.Length Sepal.Width Petal.Length Petal.Width Species    Colony Ploidy   
+          <dbl>       <dbl>        <dbl>       <dbl> <fct>      <chr>  <chr>    
+ 1          7           3.2          4.7         1.4 versicolor A      hexaploid
+ 2          6.4         3.2          4.5         1.5 versicolor A      hexaploid
+ 3          6.9         3.1          4.9         1.5 versicolor A      hexaploid
+ 4          5.5         2.3          4           1.3 versicolor A      hexaploid
+ 5          6.5         2.8          4.6         1.5 versicolor A      hexaploid
+ 6          5.7         2.8          4.5         1.3 versicolor A      hexaploid
+ 7          6.3         3.3          4.7         1.6 versicolor A      hexaploid
+ 8          4.9         2.4          3.3         1   versicolor A      hexaploid
+ 9          6.6         2.9          4.6         1.3 versicolor A      hexaploid
+10          5.2         2.7          3.9         1.4 versicolor A      hexaploid
 ```
 
 
+### Outer joins
+
+* A __left join__ keeps all observations in `x`.
+* A __right join__ keeps all observations in `y`.
+* A __full join__ keeps all observations in `x` and `y`.
+
+![](https://raw.githubusercontent.com/rochevin/formation_ggplot2/main/imgs/join-outer.png)
 
 
+### Left join
+
+__left join:__
+
+```r
+iris.meta.nosetosa <- iris.meta %>% filter(Species !="setosa")
+iris %>% left_join(iris.meta.nosetosa,by = "Species")
+```
+
+```
+# A tibble: 150 × 8
+   Sepal.Length Sepal.Width Petal.Length Petal.Width Species Colony Ploidy
+          <dbl>       <dbl>        <dbl>       <dbl> <fct>   <chr>  <chr> 
+ 1          5.1         3.5          1.4         0.2 setosa  NA     NA    
+ 2          4.9         3            1.4         0.2 setosa  NA     NA    
+ 3          4.7         3.2          1.3         0.2 setosa  NA     NA    
+ 4          4.6         3.1          1.5         0.2 setosa  NA     NA    
+ 5          5           3.6          1.4         0.2 setosa  NA     NA    
+ 6          5.4         3.9          1.7         0.4 setosa  NA     NA    
+ 7          4.6         3.4          1.4         0.3 setosa  NA     NA    
+ 8          5           3.4          1.5         0.2 setosa  NA     NA    
+ 9          4.4         2.9          1.4         0.2 setosa  NA     NA    
+10          4.9         3.1          1.5         0.1 setosa  NA     NA    
+# … with 140 more rows, and 1 more variable: `Common name` <chr>
+```
+
+### Right join
+
+__right join:__
+
+```r
+iris.nosetosa <- iris %>% filter(Species !="setosa")
+iris.nosetosa %>% right_join(iris.meta,by = "Species")%>% tail()
+```
+
+```
+# A tibble: 6 × 8
+  Sepal.Length Sepal.Width Petal.Length Petal.Width Species   Colony Ploidy    
+         <dbl>       <dbl>        <dbl>       <dbl> <fct>     <chr>  <chr>     
+1          6.7         3            5.2         2.3 virginica B      tetraploid
+2          6.3         2.5          5           1.9 virginica B      tetraploid
+3          6.5         3            5.2         2   virginica B      tetraploid
+4          6.2         3.4          5.4         2.3 virginica B      tetraploid
+5          5.9         3            5.1         1.8 virginica B      tetraploid
+6         NA          NA           NA          NA   setosa    A      diploid   
+# … with 1 more variable: `Common name` <chr>
+```
+
+### Outer joins
+
+__full join:__
+
+```r
+iris.meta.nosetosa <- iris.meta %>% filter(Species !="setosa")
+iris %>% filter(Species != "virginica") %>% full_join(iris.meta.nosetosa,by = "Species") %>% group_by(Species) %>% slice(1:5)
+```
+
+```
+# A tibble: 11 × 8
+# Groups:   Species [3]
+   Sepal.Length Sepal.Width Petal.Length Petal.Width Species    Colony Ploidy    
+          <dbl>       <dbl>        <dbl>       <dbl> <fct>      <chr>  <chr>     
+ 1          5.1         3.5          1.4         0.2 setosa     NA     NA        
+ 2          4.9         3            1.4         0.2 setosa     NA     NA        
+ 3          4.7         3.2          1.3         0.2 setosa     NA     NA        
+ 4          4.6         3.1          1.5         0.2 setosa     NA     NA        
+ 5          5           3.6          1.4         0.2 setosa     NA     NA        
+ 6          7           3.2          4.7         1.4 versicolor A      hexaploid 
+ 7          6.4         3.2          4.5         1.5 versicolor A      hexaploid 
+ 8          6.9         3.1          4.9         1.5 versicolor A      hexaploid 
+ 9          5.5         2.3          4           1.3 versicolor A      hexaploid 
+10          6.5         2.8          4.6         1.5 versicolor A      hexaploid 
+11         NA          NA           NA          NA   virginica  B      tetraploid
+# … with 1 more variable: `Common name` <chr>
+```
