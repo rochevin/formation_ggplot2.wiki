@@ -511,3 +511,50 @@ iris %>% filter(Species != "virginica") %>% full_join(iris.meta.nosetosa,by = "S
 11         NA          NA           NA          NA   virginica  B      tetraploid
 # … with 1 more variable: `Common name` <chr>
 ```
+
+### Filtering joins
+
+
+* __`semi_join(x, y)`__ keeps all observations in `x` that have a match in `y`.
+
+![](https://raw.githubusercontent.com/rochevin/formation_ggplot2/main/imgs/join-semi.png)
+
+* __`anti_join(x, y)`__ drops all observations in `x` that have a match in `y`.
+
+![](https://raw.githubusercontent.com/rochevin/formation_ggplot2/main/imgs/join-anti.png)
+
+### Filtering joins
+```r
+
+treatments <- 
+    tibble(
+        treatment_a = sample(10:25,size = 3,replace = T),
+        treatment_b = sample(10:25,size = 3,replace = T),
+        treatment_c = sample(10:25,size = 3,replace = T),
+        person = c("John Smith","Jane Doe","Mary Johnson")
+    ) %>% pivot_longer(-person,names_to = "treatment",values_to = "result")
+
+
+treatment.meta <- tibble(
+    First_Name = c("John","Jane"),
+    Last_Name = c("Smith","Doe"),
+    age = sample(20:80,size = 2),
+    sex = c("M","F"),
+    adress = c("221B Baker Street","57 Rue de Varenne")
+)
+
+treatments %>%
+    separate(person,into = c("First_Name","Last_Name"),sep=" ") %>%
+    semi_join(treatment.meta,by = c("First_Name","Last_Name"))
+
+```
+# A tibble: 6 × 4
+  First_Name Last_Name treatment   result
+  <chr>      <chr>     <chr>        <int>
+1 John       Smith     treatment_a     20
+2 John       Smith     treatment_b     21
+3 John       Smith     treatment_c     14
+4 Jane       Doe       treatment_a     19
+5 Jane       Doe       treatment_b     13
+6 Jane       Doe       treatment_c     21
+```
