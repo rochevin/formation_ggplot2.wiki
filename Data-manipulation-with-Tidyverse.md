@@ -209,3 +209,111 @@ iris %>%
 10          4.9         3.1          1.5         0.1 setosa  Small            0.0323
 # … with 140 more rows
 ```
+
+other functions: 
+
+* `dplyr::mutate_all()`: Apply a function to every columns.
+* `dplyr::mutate_at()`: Apply a function to specific column.
+
+
+
+### Arrange dataset using `dplyr::arrange()`
+
+```r
+iris %>% arrange(Petal.Length) %>% slice(1:5)
+```
+
+```r
+iris %>% filter(min_rank(Petal.Length) <= 5)
+iris %>% top_n(-5,Petal.Length) 
+```
+
+Use `desc()` to order by high to low.
+
+### Manipulate __observations__ using `dplyr::filter()`
+
+```r
+iris %>% filter(Sepal.Length < 7) %>% slice(1:5)
+
+iris %>% filter(Species ==  "setosa") %>% slice(1:5)
+```
+
+### Manipulate __observations__ using `dplyr::filter()`
+
+```r
+iris %>%
+    filter(Sepal.Length < 7) %>%
+    filter(Species ==  "setosa") %>% slice(1:5)
+
+
+```
+
+```r
+iris %>%
+    filter(Sepal.Length < 7 & Species ==  "setosa") %>% slice(1:5)
+
+iris %>%
+    filter(Sepal.Length < 7,Species ==  "setosa") %>% slice(1:5)
+```
+
+###  __Summarise__ observations using `dplyr::summarise()`
+
+```r
+iris %>% summarise(mean = mean(Petal.Length), sd = sd(Petal.Length))
+iris %>% select(-Species) %>%summarise_all(mean)
+iris %>% summarise(n = n())
+```
+
+###  __Summarise__ observations using `dplyr::group_by()`
+
+```r
+iris %>% group_by(Species) %>% summarise(mean = mean(Petal.Length), sd = sd(Petal.Length))
+```
+
+
+```r
+iris %>% group_by(Species) %>% summarise(n = n())
+```
+
+```r
+iris %>% group_by(Species) %>% tally()
+iris %>% count(Species)
+```
+
+###  __Summarise__ observations using `dplyr::group_by()`
+
+```r
+iris %>% group_by(Species) %>% filter(Petal.Length >= max(Petal.Length))
+```
+
+```r
+iris %>% group_by(Species) %>% top_n(1,Petal.Length)
+```
+
+### Mutating joins using `dplyr::*_join()`
+
+```r
+iris.meta <- tibble(
+    Species = factor(c("setosa","versicolor","virginica")),
+    Colony = c("A","A","B") ,
+    Ploidy = c("diploid","hexaploid","tetraploid"),
+    `Common name` = c("Beachhead iris","Harlequin blueflag","Virginia iris")
+)
+```
+
+
+### Inner join
+
+__Inner join:__ return all rows from `x` where there are matching values in `y`, and all columns from `x` and `y`. If there are multiple matches between `x` and `y`, all combination of the matches are returned.
+
+[](imgs/join-inner.png)
+
+
+```r
+iris.meta.nosetosa <- iris.meta %>% filter(Species !="setosa")
+iris %>% inner_join(iris.meta.nosetosa,by = "Species") %>% print(n=5)
+```
+
+
+
+
