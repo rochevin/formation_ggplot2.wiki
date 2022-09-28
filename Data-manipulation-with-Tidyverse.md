@@ -548,6 +548,8 @@ treatments %>%
     semi_join(treatment.meta,by = c("First_Name","Last_Name"))
 
 ```
+
+```
 # A tibble: 6 × 4
   First_Name Last_Name treatment   result
   <chr>      <chr>     <chr>        <int>
