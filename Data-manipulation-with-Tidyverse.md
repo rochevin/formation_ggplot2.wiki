@@ -53,7 +53,7 @@ iris
 
 ```r
 iris.tbl <- iris %>% 
-    dplyr::mutate(Individual = 1:dplyr::n())
+    dplyr::mutate(Individual = 1:dplyr::n()) %>%
     tidyr::pivot_longer(-Species:-Individual,names_to = "Type",values_to = "obs")
 iris.tbl
 ```

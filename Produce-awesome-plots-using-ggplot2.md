@@ -1,7 +1,191 @@
-Untitled
-================
 
 # Produce awesome plots using `ggplot2`
+
+## Testing different `geom_*`
+
+### Heatmap using `geom_raster`
+
+``` r
+p_raster <- iris.tbl %>% ggplot(aes(y=Part,x=Individual,fill=obs)) + geom_raster() + facet_wrap(~Metric) + scale_fill_viridis_c()
+p_raster
+```
+
+![](Produce-awesome-plots-using-ggplot2_files/figure-gfm/unnamed-chunk-1-1.png)<!-- -->
+
+``` r
+pos_end_species <- iris.tbl %>% group_by(Species) %>% arrange(Individual) %>% slice(1)
+p_raster + scale_x_continuous(breaks = pos_end_species$Individual,labels = pos_end_species$Species)
+```
+
+![](Produce-awesome-plots-using-ggplot2_files/figure-gfm/unnamed-chunk-2-1.png)<!-- -->
+
+``` r
+p_raster_2 <- iris.tbl %>%
+  unite(Feature,Part,Metric)%>%  #Remerge into one column
+  group_by(Species) %>% mutate(Ind_spe = 1:dplyr::n()) %>%  # Create Ind label but by species 
+  ggplot(aes(y=Species,x=Ind_spe,fill=obs)) + geom_raster() + facet_wrap(~Feature,scales="free_x") + scale_fill_viridis_c()
+p_raster_2
+```
+
+![](Produce-awesome-plots-using-ggplot2_files/figure-gfm/unnamed-chunk-3-1.png)<!-- -->
+
+### Distribution with `geom_histogram` and `geom_density`
+
+``` r
+iris.tbl %>% ggplot(aes(x=obs,y=..density..,col=Species)) + geom_histogram(bins=50) + geom_density() + facet_wrap(Part~Metric)
+```
+
+![](Produce-awesome-plots-using-ggplot2_files/figure-gfm/unnamed-chunk-4-1.png)<!-- -->
+
+### Statistics using `stat_summary`
+
+By calling within a `geom_*`:
+
+``` r
+p1_bar <- iris.tbl %>% unite(Feature,Part,Metric) %>% ggplot(aes(x=Species,y=obs,fill=Feature)) +
+  geom_bar(col="black",position="dodge",stat = "summary", fun = "mean")+ scale_fill_viridis_d(option="plasma") +
+  coord_cartesian(expand = F)
+p1_bar
+```
+
+![](Produce-awesome-plots-using-ggplot2_files/figure-gfm/unnamed-chunk-5-1.png)<!-- -->
+
+Or by using it directly:
+
+``` r
+p2_bar <- iris.tbl %>% unite(Feature,Part,Metric) %>% ggplot(aes(x=Species,y=obs,fill=Feature)) + 
+  stat_summary(geom = "bar",position = "dodge",fun.y = "mean",col="black") + scale_fill_viridis_d(option="plasma") +
+  coord_cartesian(expand = F)
+```
+
+    ## Warning: `fun.y` is deprecated. Use `fun` instead.
+
+``` r
+p2_bar
+```
+
+![](Produce-awesome-plots-using-ggplot2_files/figure-gfm/unnamed-chunk-6-1.png)<!-- -->
+
+You can also do it before plotting using `stat="identity"`
+
+``` r
+p3_bar <- iris.tbl %>% unite(Feature,Part,Metric) %>% group_by(Species,Feature) %>% summarise(mean=mean(obs)) %>% 
+  ggplot(aes(x=Species,y=mean,fill=Feature)) + geom_bar(col="black",stat="identity",position="dodge") + scale_fill_viridis_d(option="plasma")
+```
+
+    ## `summarise()` has grouped output by 'Species'. You can override using the
+    ## `.groups` argument.
+
+``` r
+p3_bar
+```
+
+![](Produce-awesome-plots-using-ggplot2_files/figure-gfm/unnamed-chunk-7-1.png)<!-- -->
+
+You can also add standard deviation:
+
+``` r
+p4_bar <- iris.tbl %>% unite(Feature,Part,Metric) %>% ggplot(aes(x=Species,y=obs,fill=Feature)) + 
+  stat_summary(geom = "bar",position = "dodge",fun = "mean",col="black") + scale_fill_viridis_d(option="plasma") +
+  stat_summary(fun.data=mean_sdl,geom = "errorbar",position="dodge") +
+  coord_cartesian(expand = F)
+p4_bar
+```
+
+![](Produce-awesome-plots-using-ggplot2_files/figure-gfm/unnamed-chunk-8-1.png)<!-- -->
+
+``` r
+iris %>% ggplot(aes(x=Petal.Length,y=Petal.Width)) + geom_point()
+```
+
+![](Produce-awesome-plots-using-ggplot2_files/figure-gfm/unnamed-chunk-9-1.png)<!-- -->
+
+``` r
+iris %>% ggplot(aes(x=Petal.Length,y=Petal.Width)) + geom_point(aes(col=Species))
+```
+
+![](Produce-awesome-plots-using-ggplot2_files/figure-gfm/unnamed-chunk-9-2.png)<!-- -->
+
+``` r
+iris %>% ggplot(aes(x=Petal.Length,y=Petal.Width))  +
+  geom_point(stat = "summary",fun = "mean",col="black",size = 4) +
+  stat_summary(fun.data=mean_sdl,geom = "errorbar") +
+  geom_point(aes(col=Species))
+```
+
+![](Produce-awesome-plots-using-ggplot2_files/figure-gfm/unnamed-chunk-9-3.png)<!-- -->
+
+``` r
+iris %>% ggplot(aes(x=Petal.Length,y=Petal.Width))  +
+  geom_point(stat = "summary",fun = "mean",col="black",size = 4) +
+  stat_summary(fun.data=mean_sdl,geom = "errorbar") +
+  geom_line(stat = "summary",fun = "mean",col="black") +
+  geom_point(aes(col=Species))
+```
+
+![](Produce-awesome-plots-using-ggplot2_files/figure-gfm/unnamed-chunk-9-4.png)<!-- -->
+
+If you have continous value, you can plot a line with `geom_line` and
+plotting the standard deviation using `geom_ribbon`
+
+``` r
+iris %>% ggplot(aes(x=Petal.Length,y=Petal.Width))  +
+  stat_summary(fun.data=mean_sdl,geom = "ribbon",alpha=0.4) +
+  geom_line(stat = "summary",fun = "mean",col="black") +
+  geom_point(aes(col=Species))
+```
+
+![](Produce-awesome-plots-using-ggplot2_files/figure-gfm/unnamed-chunk-10-1.png)<!-- -->
+
+### Add a regression line with `geom_smooth`
+
+``` r
+iris %>% ggplot(aes(x=Petal.Length,y=Petal.Width))  +
+  geom_point()+
+  geom_smooth(method = "lm")
+```
+
+    ## `geom_smooth()` using formula 'y ~ x'
+
+![](Produce-awesome-plots-using-ggplot2_files/figure-gfm/unnamed-chunk-11-1.png)<!-- -->
+
+``` r
+iris %>% ggplot(aes(x=Petal.Length,y=Petal.Width))  +
+  geom_point()+
+  geom_smooth(method = "loess")
+```
+
+    ## `geom_smooth()` using formula 'y ~ x'
+
+![](Produce-awesome-plots-using-ggplot2_files/figure-gfm/unnamed-chunk-11-2.png)<!-- -->
+
+``` r
+iris %>% ggplot(aes(x=Petal.Length,y=Petal.Width))  +
+  geom_point()+
+  geom_smooth(method = "lm",formula = y ~ log(x))
+```
+
+![](Produce-awesome-plots-using-ggplot2_files/figure-gfm/unnamed-chunk-11-3.png)<!-- -->
+
+``` r
+iris %>% ggplot(aes(x=Petal.Length,y=Petal.Width,col=Species))  +
+  geom_point()+
+  geom_smooth(method = "lm")
+```
+
+    ## `geom_smooth()` using formula 'y ~ x'
+
+![](Produce-awesome-plots-using-ggplot2_files/figure-gfm/unnamed-chunk-11-4.png)<!-- -->
+
+``` r
+iris %>% ggplot(aes(x=Petal.Length,y=Petal.Width))  +
+  geom_point(aes(col=Species))+
+  geom_smooth(method = "lm")
+```
+
+    ## `geom_smooth()` using formula 'y ~ x'
+
+![](Produce-awesome-plots-using-ggplot2_files/figure-gfm/unnamed-chunk-11-5.png)<!-- -->
 
 ## Solution for Differential Expression analysis
 
@@ -53,7 +237,7 @@ dataset %>% ggplot(aes(x=logFC,y=-log10(p.adj))) +
   geom_vline(xintercept = c(-1,1),linetype="dashed")
 ```
 
-![](Produce-awesome-plots-using-ggplot2_files/figure-gfm/unnamed-chunk-3-1.png)<!-- -->
+![](Produce-awesome-plots-using-ggplot2_files/figure-gfm/unnamed-chunk-14-1.png)<!-- -->
 
 ### Gene classification using the fold change and the p-value
 
@@ -81,7 +265,7 @@ dataset %>% ggplot(aes(x=logFC,y=-log10(p.adj))) +
   geom_vline(xintercept = c(-1,1),linetype="dashed")
 ```
 
-![](Produce-awesome-plots-using-ggplot2_files/figure-gfm/unnamed-chunk-5-1.png)<!-- -->
+![](Produce-awesome-plots-using-ggplot2_files/figure-gfm/unnamed-chunk-16-1.png)<!-- -->
 
 ### Add the number of genes by category to the annotation
 
@@ -123,7 +307,7 @@ p1 <- dataset %>% ggplot(aes(x=logFC,y=-log10(p.adj))) +
 p1
 ```
 
-![](Produce-awesome-plots-using-ggplot2_files/figure-gfm/unnamed-chunk-8-1.png)<!-- -->
+![](Produce-awesome-plots-using-ggplot2_files/figure-gfm/unnamed-chunk-19-1.png)<!-- -->
 
 ### Label gene top of their respective category (need `ggrepel` package)
 
@@ -170,4 +354,4 @@ p2 + labs(
 
     ## Warning: Removed 1 rows containing missing values (geom_label_repel).
 
-![](Produce-awesome-plots-using-ggplot2_files/figure-gfm/unnamed-chunk-10-1.png)<!-- -->
+![](Produce-awesome-plots-using-ggplot2_files/figure-gfm/unnamed-chunk-21-1.png)<!-- -->
