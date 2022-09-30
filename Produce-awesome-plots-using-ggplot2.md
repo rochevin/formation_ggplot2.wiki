@@ -314,7 +314,7 @@ p_stat <- iris_ratio %>%
     size = .7
   ) +
   geom_point(
-    aes(y = species_num - .15),
+    aes(y = species_num - .12),
     shape = "|",
     size = 2,
     alpha = .33
@@ -341,7 +341,7 @@ p_stat <- iris_ratio %>%
     size = 3.4,
     nudge_y = .15
   ) +
-  geom_text(
+  geom_label(
     aes(x = max, label = glue::glue("n = {n}")),
     stat = "unique",
     family = "Open Sans",
@@ -351,7 +351,8 @@ p_stat <- iris_ratio %>%
     nudge_x = .05,
     nudge_y = .02
   ) +
-  facet_wrap(~Feature)
+  facet_wrap(~Feature) +
+  coord_cartesian(clip="off")
 
 p_stat
 ```
