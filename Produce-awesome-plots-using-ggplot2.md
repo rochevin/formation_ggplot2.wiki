@@ -187,6 +187,181 @@ iris %>% ggplot(aes(x=Petal.Length,y=Petal.Width))  +
 
 ![](Produce-awesome-plots-using-ggplot2_files/figure-gfm/unnamed-chunk-11-5.png)<!-- -->
 
+## Using extensions to enhance your plots
+
+### A PCA for `iris` with `ggrepel` and `ggforce`
+
+#### A PCA with `prcomp`
+
+``` r
+pca.iris <- prcomp(dplyr::select(iris,-Species),scale=TRUE,center=TRUE)
+```
+
+##### First, see how much variance are explained by my component
+
+``` r
+percent_var_explained <- tibble(
+  PC=1:ncol(pca.iris$x),
+  percent_Var=(pca.iris$sdev^2 / sum(pca.iris$sdev^2)),
+  cumsum_Var = cumsum(percent_Var)
+)
+
+pca.p1 <- percent_var_explained %>% 
+  ggplot(aes(x=PC,y=percent_Var)) +
+  geom_bar(stat="identity") +
+  geom_line(aes(y=cumsum_Var),group=1) +
+  geom_point(aes(y=cumsum_Var),col="red") +
+  ggrepel::geom_label_repel(aes(y=cumsum_Var,label = scales::percent(cumsum_Var)),direction="y") +
+  labs(
+    x = "**Principal Component** <br>(PC)", 
+    y = "**Contribution** <br>(Variance explained in %)"
+  ) +
+  scale_y_continuous(labels = scales::percent) +
+  theme(
+    axis.title.x = ggtext::element_markdown(),
+    axis.title.y = ggtext::element_markdown()
+    )
+pca.p1
+```
+
+![](Produce-awesome-plots-using-ggplot2_files/figure-gfm/unnamed-chunk-13-1.png)<!-- -->
+
+##### The first two axis are enough to explain 96% of the data
+
+``` r
+pca.iris.tibble <- bind_cols(
+  iris %>%  dplyr::select(Species),
+  pca.iris$x %>% setNames(glue::glue("PC{1:4}"))
+)
+
+pca.p2 <- pca.iris.tibble %>% ggplot(aes(x=PC1,y=PC2,fill=Species,label=Species)) +
+  geom_point() + ggforce::geom_mark_hull()
+pca.p2
+```
+
+![](Produce-awesome-plots-using-ggplot2_files/figure-gfm/unnamed-chunk-14-1.png)<!-- -->
+
+``` r
+require(patchwork)
+```
+
+    ## Le chargement a nécessité le package : patchwork
+
+``` r
+pca.p1 + pca.p2 + plot_layout(width=c(0.4,0.6))
+```
+
+![](Produce-awesome-plots-using-ggplot2_files/figure-gfm/unnamed-chunk-15-1.png)<!-- -->
+
+### Stack geom with extensions
+
+#### A first example using `ggdist` and `gghalves`
+
+``` r
+iris.tbl  %>% 
+  ggplot(aes(x = Species, y = obs,col=Species,fill = after_scale(colorspace::lighten(color, .5)))) + 
+  ggdist::stat_halfeye(
+    adjust = .5, 
+    width = .6, 
+    .width = 0, 
+    justification = -.2, 
+    point_colour = NA
+  ) + 
+  geom_boxplot(
+    width = .15, 
+    outlier.shape = NA
+  ) +
+  ## add justified jitter from the {gghalves} package
+  gghalves::geom_half_point(
+    ## draw jitter on the left
+    side = "l", 
+    ## control range of jitter
+    range_scale = .4, 
+    ## add some transparency
+    alpha = .3
+  ) + facet_grid(Part~Metric)
+```
+
+![](Produce-awesome-plots-using-ggplot2_files/figure-gfm/unnamed-chunk-16-1.png)<!-- -->
+
+#### A second example using `ggdist` and `ggridges`
+
+``` r
+iris_ratio <- iris %>%
+  mutate(Ind = 1:dplyr::n()) %>% 
+  gather(key="Feature",value ="value",-Species,-Ind) %>%
+  separate(Feature,into = c("Feature","Measure"),sep = "\\.") %>% 
+  spread(key = Measure,value=value) %>% mutate(ratio = log2(Length/Width)) %>% 
+  group_by(Species,Feature) %>% 
+  mutate(
+    n = dplyr::n(),
+    median = median(ratio),
+    max = max(ratio)
+  ) %>% 
+  ungroup() %>% 
+  mutate(species_num = as.numeric(Species))
+
+
+
+p_stat <- iris_ratio %>% 
+  ggplot(aes(y=Species,x=ratio,color=Species)) +
+  stat_summary(
+    geom = "linerange",
+    fun.min = function(x) -Inf,
+    fun.max = function(x) median(x, na.rm = TRUE),
+    linetype = "dotted",
+    orientation = "y",
+    size = .7
+  ) +
+  geom_point(
+    aes(y = species_num - .15),
+    shape = "|",
+    size = 2,
+    alpha = .33
+  )  +
+  ggridges::geom_density_ridges(aes(fill = Species),scale=0.9,alpha=0.7) +
+  ggdist::stat_pointinterval(
+    aes(
+      y = species_num,
+      color = Species,
+      fill = after_scale(colorspace::lighten(color, .5))
+    ),
+    shape = 18,
+    point_size = 3,
+    interval_size = 1.8,
+    adjust = .5,
+    .width = c(0, 1)
+  ) +
+  geom_text(
+    aes(x = median, label = format(round(median, 2), nsmall = 2)),
+    stat = "unique",
+    color = "white",
+    family = "Open Sans",
+    fontface = "bold",
+    size = 3.4,
+    nudge_y = .15
+  ) +
+  geom_text(
+    aes(x = max, label = glue::glue("n = {n}")),
+    stat = "unique",
+    family = "Open Sans",
+    fontface = "bold",
+    size = 3.5,
+    hjust = 0,
+    nudge_x = .05,
+    nudge_y = .02
+  ) +
+  facet_wrap(~Feature)
+
+p_stat
+```
+
+    ## Picking joint bandwidth of 0.116
+
+    ## Picking joint bandwidth of 0.0502
+
+![](Produce-awesome-plots-using-ggplot2_files/figure-gfm/unnamed-chunk-17-1.png)<!-- -->
+
 ## Solution for Differential Expression analysis
 
 ### Read the data
@@ -237,7 +412,7 @@ dataset %>% ggplot(aes(x=logFC,y=-log10(p.adj))) +
   geom_vline(xintercept = c(-1,1),linetype="dashed")
 ```
 
-![](Produce-awesome-plots-using-ggplot2_files/figure-gfm/unnamed-chunk-14-1.png)<!-- -->
+![](Produce-awesome-plots-using-ggplot2_files/figure-gfm/unnamed-chunk-20-1.png)<!-- -->
 
 ### Gene classification using the fold change and the p-value
 
@@ -265,7 +440,7 @@ dataset %>% ggplot(aes(x=logFC,y=-log10(p.adj))) +
   geom_vline(xintercept = c(-1,1),linetype="dashed")
 ```
 
-![](Produce-awesome-plots-using-ggplot2_files/figure-gfm/unnamed-chunk-16-1.png)<!-- -->
+![](Produce-awesome-plots-using-ggplot2_files/figure-gfm/unnamed-chunk-22-1.png)<!-- -->
 
 ### Add the number of genes by category to the annotation
 
@@ -307,7 +482,7 @@ p1 <- dataset %>% ggplot(aes(x=logFC,y=-log10(p.adj))) +
 p1
 ```
 
-![](Produce-awesome-plots-using-ggplot2_files/figure-gfm/unnamed-chunk-19-1.png)<!-- -->
+![](Produce-awesome-plots-using-ggplot2_files/figure-gfm/unnamed-chunk-25-1.png)<!-- -->
 
 ### Label gene top of their respective category (need `ggrepel` package)
 
@@ -354,4 +529,4 @@ p2 + labs(
 
     ## Warning: Removed 1 rows containing missing values (geom_label_repel).
 
-![](Produce-awesome-plots-using-ggplot2_files/figure-gfm/unnamed-chunk-21-1.png)<!-- -->
+![](Produce-awesome-plots-using-ggplot2_files/figure-gfm/unnamed-chunk-27-1.png)<!-- -->
